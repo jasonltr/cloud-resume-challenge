@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Mount Emei, Sichuan – GPS route and photo timeline" />
+  <title>Mount Emei 2026 | Jason Lim</title>
+  <link rel="stylesheet" href="../../resume.css?v=2026-12-05" />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* ---------- Trip page (builds on ../../resume.css tokens) ---------- */
+    #site-header { padding-bottom: 1.8rem; }
+    .trip-stats {
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 0.2rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted-lt);
+      text-align: right;
+    }
+    .trip-stats b { color: var(--text-bright); font-weight: 600; }
+
+    #map {
+      height: min(62vh, 560px);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    /* OSM has no dark style: darken the tiles in dark mode (pins and route are unaffected) */
+    :root:not([data-theme="light"]) #map .leaflet-tile-pane {
+      filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6);
+    }
+    #map .leaflet-control-attribution {
+      background: color-mix(in srgb, var(--surface) 85%, transparent);
+      color: var(--muted-lt);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+    }
+    #map .leaflet-control-attribution a { color: var(--link); }
+    #map .leaflet-bar a {
+      background: var(--surface); color: var(--text); border-color: var(--border);
+    }
+
+    .pos-marker {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 4px var(--accent-border), 0 1px 4px rgba(0,0,0,0.5);
+    }
+    /* #map prefix beats Leaflet's ".leaflet-marker-pane img { width: auto }" */
+    #map .photo-pin img {
+      width: 34px; height: 34px; object-fit: cover; display: block;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.45);
+      transition: transform 0.15s;
+    }
+    #map .photo-pin.est img { border-style: dashed; }
+    .photo-pin.active { z-index: 1000 !important; }
+    #map .photo-pin.active img { transform: scale(1.5); border-color: var(--gold); }
+
+    /* ---------- Timeline ---------- */
+    .timeline { padding: 1.1rem var(--pad-x) 0.6rem; }
+    .tl-top {
+      display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+      font-family: var(--font-mono); font-size: 0.72rem;
+    }
+    .pill {
+      font: inherit; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.64rem;
+      padding: 0.3rem 0.8rem;
+      border: 1px solid var(--border-lt); border-radius: 999px;
+      background: none; color: var(--muted-lt); cursor: pointer;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .pill:hover { color: var(--text-bright); border-color: var(--accent-border); }
+    .pill[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-border); background: var(--accent-dim); }
+    .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #play { min-width: 4.6rem; }
+    .readout { margin-left: auto; color: var(--muted-lt); white-space: nowrap; }
+    .readout b { color: var(--accent); font-weight: 600; font-size: 0.85rem; }
+
+    .scrub { position: relative; height: 72px; margin-top: 0.8rem; touch-action: none; }
+    .scrub svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .scrub .area { fill: var(--accent-dim); stroke: none; }
+    .scrub .line { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0.8; }
+    .scrub .tick { stroke: var(--gold); stroke-width: 2; }
+    .scrub .tick.est { stroke-dasharray: 2 2; }
+    .scrub .cursor { stroke: var(--text-bright); stroke-width: 1.5; }
+    .scrub input[type="range"] {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      margin: 0; opacity: 0; cursor: ew-resize;
+    }
+    .scrub:focus-within { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+    .scrub-axis {
+      display: flex; justify-content: space-between;
+      font-family: var(--font-mono); font-size: 0.6rem; color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    /* ---------- Photo strip ---------- */
+    .strip-wrap { padding: 0.4rem 0 1.2rem; border-bottom: 1px solid var(--border); }
+    .strip {
+      display: flex; gap: 0.6rem; overflow-x: auto;
+      padding: 0.4rem var(--pad-x) 0.6rem;
+      scroll-snap-type: x proximity;
+      scrollbar-width: thin;
+    }
+    .thumb {
+      flex: 0 0 auto; width: 104px;
+      padding: 0; border: none; background: none; cursor: pointer;
+      scroll-snap-align: center;
+      font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted-lt);
+      text-align: left;
+      transition: opacity 0.2s;
+    }
+    .thumb img {
+      display: block; width: 104px; height: 78px; object-fit: cover;
+      border-radius: 6px; border: 2px solid var(--border);
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .thumb span { display: block; margin-top: 0.25rem; }
+    .thumb.other-day { opacity: 0.4; }
+    .thumb:hover img { border-color: var(--accent-border); }
+    .thumb.active img { border-color: var(--gold); transform: translateY(-2px); }
+    .thumb.active span { color: var(--gold); }
+    .thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+    .strip-empty {
+      padding: 0.4rem var(--pad-x);
+      font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted);
+    }
+    .strip-empty::before { content: '// '; color: var(--accent); opacity: 0.5; }
+
+    /* ---------- Lightbox ---------- */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 2000;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(4, 10, 18, 0.92);
+      padding: 2.5rem 3.5rem;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox figure { margin: 0; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; align-items: center; }
+    .lightbox img { max-width: 100%; max-height: calc(100vh - 7rem); border-radius: 6px; object-fit: contain; }
+    .lightbox figcaption { margin-top: 0.7rem; font-family: var(--font-mono); font-size: 0.75rem; color: #9fb3cc; }
+    .lightbox figcaption em { color: #e8a840; font-style: normal; }
+    .lb-btn {
+      position: absolute; background: none; border: none; color: #cdd9ea; cursor: pointer;
+      font-size: 1.8rem; line-height: 1; padding: 0.6rem;
+    }
+    .lb-btn:hover { color: #fff; }
+    .lb-btn:focus-visible { outline: 2px solid #00c9a7; border-radius: 4px; }
+    .lb-close { top: 0.6rem; right: 0.8rem; }
+    .lb-prev { left: 0.4rem; top: 50%; transform: translateY(-50%); }
+    .lb-next { right: 0.4rem; top: 50%; transform: translateY(-50%); }
+
+    .trip-notes { padding: 1.2rem var(--pad-x) 1.4rem; font-size: 0.85rem; color: var(--muted-lt); }
+    .trip-notes p + p { margin-top: 0.4rem; }
+
+    @media (max-width: 720px) {
+      #map { height: 55vh; }
+      .trip-stats { text-align: left; }
+      .readout { margin-left: 0; width: 100%; }
+      .lightbox { padding: 2.5rem 0.5rem; }
+      .axis-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="page">
+
+    <header id="site-header">
+      <button id="theme-toggle" class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Switch to light theme">
+        <span class="switch-icon switch-moon" aria-hidden="true">☾</span>
+        <span class="switch-icon switch-sun" aria-hidden="true">☀</span>
+        <span class="switch-knob" aria-hidden="true"></span>
+      </button>
+      <nav class="site-tabs" aria-label="Site">
+        <a href="../../">CV</a>
+        <a href="../">Travels</a>
+      </nav>
+      <div class="header-inner">
+        <div class="header-name">
+          <h1 class="anim-hero-name">Mount Emei<span class="name-cjk anim-hero-cjk">峨眉山</span></h1>
+          <p class="title anim-hero-title"><span class="typewriter">30 Nov – 1 Dec 2026 · Sichuan</span></p>
+        </div>
+        <div class="trip-stats anim-hero-contact" id="trip-stats" aria-live="polite"></div>
+      </div>
+    </header>
+
+    <main>
+      <div id="map" role="region" aria-label="Map of the route"></div>
+
+      <section class="timeline" aria-label="Timeline">
+        <div class="tl-top">
+          <span id="day-pills"></span>
+          <button class="pill" id="play" type="button" aria-pressed="false">▶ Play</button>
+          <span class="readout" id="readout"></span>
+        </div>
+        <div class="scrub" id="scrub">
+          <svg id="profile" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="area" id="prof-area" />
+            <path class="line" id="prof-line" vector-effect="non-scaling-stroke" />
+            <g id="prof-ticks"></g>
+            <line class="cursor" id="prof-cursor" y1="0" y2="100" vector-effect="non-scaling-stroke" />
+          </svg>
+          <input type="range" id="slider" aria-label="Time along the route" />
+        </div>
+        <div class="scrub-axis"><span id="axis-start"></span><span class="axis-hint">elevation · drag to move along the route</span><span id="axis-end"></span></div>
+      </section>
+
+      <section class="strip-wrap" aria-label="Photos">
+        <div class="strip" id="strip"></div>
+      </section>
+
+      <div class="trip-notes">
+        <p>Times are local (UTC+8). Pins with a dashed border are placed on the route approximately rather than at the photo's own location.</p>
+        <p>The route is trimmed by about 500 m around the overnight stay. Sunrise photos were taken after the watch was stopped, so the marker waits at the summit.</p>
+      </div>
+    </main>
+
+    <footer id="site-footer">
+      <a href="../">← travels</a>
+      <span>map © OpenStreetMap contributors</span>
+    </footer>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <button class="lb-btn lb-close" id="lb-close" type="button" aria-label="Close">×</button>
+    <button class="lb-btn lb-prev" id="lb-prev" type="button" aria-label="Previous photo">‹</button>
+    <figure>
+      <img id="lb-img" alt="" />
+      <figcaption id="lb-cap"></figcaption>
+    </figure>
+    <button class="lb-btn lb-next" id="lb-next" type="button" aria-label="Next photo">›</button>
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script>
+  // ===================================================================
+  // CONFIG: the only place to change map tiles (e.g. Stadia / MapTiler
+  // if traffic grows: swap url + attribution, add the API key to url).
+  // ===================================================================
+  const CONFIG = {
+    tiles: {
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+    },
+    playSeconds: 40,        // real seconds for "Play" to cover one day
+    highlightWindow: 600,   // a photo within ±10 min of the cursor is "the photo at this time"
+  };
+
+  // Theme switch (same behaviour as the CV page) + notify the map
+  (function () {
+    const root = document.documentElement;
+    const btn = document.getElementById('theme-toggle');
+    const isLight = () => root.getAttribute('data-theme') === 'light';
+    function render() {
+      btn.setAttribute('aria-checked', String(isLight()));
+      btn.setAttribute('aria-label', isLight() ? 'Switch to dark theme' : 'Switch to light theme');
+    }
+    render();
+    btn.addEventListener('click', () => {
+      const next = isLight() ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) {}
+      render();
+      window.dispatchEvent(new Event('themechange'));
+    });
+  })();
+
+  (async function () {
+    const $ = (id) => document.getElementById(id);
+    const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+    const [route, photos] = await Promise.all([
+      fetch('data/route.geojson').then(r => r.json()),
+      fetch('data/photos.json').then(r => r.ok ? r.json() : []).catch(() => []),
+    ]);
+    const TZ = (route.tz_offset_hours ?? 8) * 3600;
+
+    // ---- time formatting in trip-local time, independent of the viewer's timezone
+    const local = (ts) => new Date((ts + TZ) * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const hhmm = (ts) => { const d = local(ts); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+    const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const dayLabel = (ts) => { const d = local(ts); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
+
+    // ---- days
+    const days = route.features.map((f) => {
+      const c = f.geometry.coordinates, p = f.properties;
+      return {
+        n: p.day, times: p.times, dist: p.dist,
+        latlngs: c.map(x => [x[1], x[0]]), ele: c.map(x => x[2]),
+        t0: p.times[0], t1: p.times[p.times.length - 1],
+        // timeline span: the track plus any photos taken just before/after it (e.g. sunrise after the watch stopped)
+        ts0: (p.timeline || [p.times[0]])[0], ts1: (p.timeline || [0, p.times[p.times.length - 1]])[1],
+        distance: p.distance_m, gain: p.gain_m,
+      };
+    });
+    photos.forEach((p, i) => { p.i = i; });
+
+    $('trip-stats').innerHTML = days.map(d =>
+      `<span>Day ${d.n} · ${dayLabel(d.t0)}</span><span><b>${(d.distance / 1000).toFixed(1)} km</b> · +${d.gain.toLocaleString()} m</span>`
+    ).join('');
+
+    // ---- map
+    const map = L.map('map', { zoomControl: true, scrollWheelZoom: false });
+    // Give the map a view before adding vector layers (Leaflet renders them only once a view exists)
+    map.fitBounds(L.latLngBounds(days.flatMap(d => d.latlngs)), { padding: [30, 30] });
+    L.tileLayer(CONFIG.tiles.url, { attribution: CONFIG.tiles.attribution, maxZoom: CONFIG.tiles.maxZoom }).addTo(map);
+    map.on('focus', () => map.scrollWheelZoom.enable());
+    map.on('blur', () => map.scrollWheelZoom.disable());
+
+    const lines = days.map(d => L.polyline(d.latlngs, { weight: 4, opacity: 0.9, lineJoin: 'round' }).addTo(map));
+    const posMarker = L.marker(days[0].latlngs[0], {
+      icon: L.divIcon({ className: '', html: '<div class="pos-marker"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }),
+      keyboard: false, interactive: false, zIndexOffset: 500,
+    }).addTo(map);
+
+    const pins = photos.map(p => {
+      const m = L.marker([p.lat, p.lon], {
+        icon: L.divIcon({
+          className: 'photo-pin' + (p.estimated ? ' est' : ''),
+          html: `<img src="${p.thumb}" alt="">`, iconSize: [34, 34], iconAnchor: [17, 17],
+        }),
+        title: `Photo ${hhmm(p.ts)}${p.estimated ? ' (estimated location)' : ''}`,
+      }).addTo(map);
+      m.on('click', () => { selectPhoto(p, true); openLightbox(p.i); });
+      return m;
+    });
+
+    // ---- state
+    let cur = 0, t = days[0].t0, activePhoto = null;
+
+    function styleLines() {
+      const accent = cssVar('--accent'), muted = cssVar('--muted');
+      lines.forEach((l, i) => l.setStyle(i === cur
+        ? { color: accent, opacity: 0.95, weight: 4, dashArray: null }
+        : { color: muted, opacity: 0.7, weight: 3, dashArray: '4 6' }));
+      lines[cur].bringToFront();
+    }
+    window.addEventListener('themechange', styleLines);
+
+    function bisect(arr, x) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; arr[m] < x ? lo = m + 1 : hi = m; } return lo; }
+
+    function sampleAt(d, ts) {
+      const i = Math.min(Math.max(bisect(d.times, ts), 1), d.times.length - 1);
+      const a = i - 1, ta = d.times[a], tb = d.times[i];
+      const f = tb > ta ? Math.min(Math.max((ts - ta) / (tb - ta), 0), 1) : 0;
+      const lerp = (x, y) => x + f * (y - x);
+      return {
+        latlng: [lerp(d.latlngs[a][0], d.latlngs[i][0]), lerp(d.latlngs[a][1], d.latlngs[i][1])],
+        ele: lerp(d.ele[a], d.ele[i]), dist: lerp(d.dist[a], d.dist[i]),
+      };
+    }
+
+    // ---- elevation profile (doubles as the scrubber)
+    const X = (d, ts) => (ts - d.ts0) / (d.ts1 - d.ts0) * 1000;
+    function drawProfile() {
+      const d = days[cur];
+      const lo = Math.min(...d.ele), hi = Math.max(...d.ele), span = Math.max(hi - lo, 1);
+      const Y = (e) => 96 - (e - lo) / span * 88;
+      const step = Math.max(1, Math.floor(d.times.length / 500));
+      let pts = [`0,${Y(d.ele[0]).toFixed(1)}`];
+      for (let i = 0; i < d.times.length; i += step) pts.push(`${X(d, d.times[i]).toFixed(1)},${Y(d.ele[i]).toFixed(1)}`);
+      pts.push(`1000,${Y(d.ele[d.ele.length - 1]).toFixed(1)}`);
+      $('prof-line').setAttribute('d', 'M' + pts.join('L'));
+      $('prof-area').setAttribute('d', 'M0,100L' + pts.join('L') + 'L1000,100Z');
+      $('prof-ticks').innerHTML = photos.filter(p => p.ts >= d.ts0 && p.ts <= d.ts1)
+        .map(p => { const x = X(d, p.ts).toFixed(1); return `<line class="tick${p.estimated ? ' est' : ''}" x1="${x}" x2="${x}" y1="0" y2="10" vector-effect="non-scaling-stroke"/>`; }).join('');
+      $('axis-start').textContent = `${hhmm(d.ts0)} · ${Math.round(d.ele[0])} m`;
+      $('axis-end').textContent = `${Math.round(d.ele[d.ele.length - 1])} m · ${hhmm(d.ts1)}`;
+      const s = $('slider'); s.min = d.ts0; s.max = d.ts1; s.step = 1;
+    }
+
+    // ---- photo strip
+    const strip = $('strip');
+    if (!photos.length) {
+      strip.outerHTML = '<p class="strip-empty">photos coming soon</p>';
+    } else {
+      strip.innerHTML = photos.map(p =>
+        `<button class="thumb" type="button" data-i="${p.i}" aria-label="Photo at ${hhmm(p.ts)}, ${dayLabel(p.ts)}${p.estimated ? ', estimated location' : ''}">` +
+        `<img src="${p.thumb}" alt="" loading="lazy"><span>${dayLabel(p.ts)} · ${hhmm(p.ts)}${p.estimated ? ' ≈' : ''}</span></button>`
+      ).join('');
+      strip.addEventListener('click', (e) => {
+        const b = e.target.closest('.thumb'); if (!b) return;
+        const p = photos[+b.dataset.i];
+        if (activePhoto === p) openLightbox(p.i); else selectPhoto(p, true);
+      });
+    }
+
+    function dayOf(ts) { return days.findIndex(d => ts >= d.ts0 && ts <= d.ts1); }
+
+    function selectPhoto(p, moveCursor) {
+      if (moveCursor) {
+        const di = dayOf(p.ts);
+        if (di >= 0) { if (di !== cur) setDay(di, false); setTime(p.ts, false); }
+        map.panTo([p.lat, p.lon]);
+      }
+      highlight(p, true);
+    }
+
+    function highlight(p, scroll) {
+      if (p === activePhoto) return;
+      activePhoto = p;
+      pins.forEach((m, i) => { const el = m.getElement(); if (el) el.classList.toggle('active', !!p && i === p.i); });
+      document.querySelectorAll('.thumb').forEach(b => {
+        const on = !!p && +b.dataset.i === p.i;
+        b.classList.toggle('active', on);
+        if (on && scroll) b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      });
+    }
+
+    function setTime(ts, autoHighlight = true) {
+      const d = days[cur];
+      t = Math.min(Math.max(ts, d.ts0), d.ts1);
+      const s = sampleAt(d, t);
+      posMarker.setLatLng(s.latlng);
+      $('slider').value = t;
+      $('slider').setAttribute('aria-valuetext', `${hhmm(t)}, ${(s.dist / 1000).toFixed(1)} km, ${Math.round(s.ele)} m`);
+      const x = X(d, t).toFixed(1);
+      $('prof-cursor').setAttribute('x1', x); $('prof-cursor').setAttribute('x2', x);
+      const off = t > d.t1 ? ' · after the track' : t < d.t0 ? ' · before the track' : '';
+      $('readout').innerHTML = `<b>${hhmm(t)}</b> · ${(s.dist / 1000).toFixed(1)} km · ${Math.round(s.ele).toLocaleString()} m${off}`;
+      if (autoHighlight) {
+        let best = null, bestDt = CONFIG.highlightWindow;
+        for (const p of photos) { const dt = Math.abs(p.ts - t); if (dt <= bestDt) { best = p; bestDt = dt; } }
+        highlight(best, true);
+      }
+    }
+
+    function setDay(i, fit = true) {
+      cur = i;
+      document.querySelectorAll('#day-pills .pill').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+      document.querySelectorAll('.thumb').forEach(b => {
+        const p = photos[+b.dataset.i];
+        b.classList.toggle('other-day', dayOf(p.ts) !== i && p.day !== days[i].n);
+      });
+      styleLines();
+      drawProfile();
+      if (fit) map.fitBounds(lines[i].getBounds(), { padding: [30, 30] });
+      setTime(days[i].ts0);
+    }
+
+    $('day-pills').innerHTML = days.map((d, i) =>
+      `<button class="pill" type="button" data-day="${i}" aria-pressed="false">Day ${d.n} · ${dayLabel(d.t0)}</button>`).join(' ');
+    $('day-pills').addEventListener('click', (e) => {
+      const b = e.target.closest('.pill'); if (!b) return;
+      stop(); setDay(+b.dataset.day);
+    });
+    $('slider').addEventListener('input', (e) => { stop(); setTime(+e.target.value); });
+
+    // ---- play
+    let raf = null, last = 0;
+    function frame(now) {
+      const d = days[cur];
+      const dt = (now - last) / 1000; last = now;
+      const next = t + dt * (d.ts1 - d.ts0) / CONFIG.playSeconds;
+      setTime(next);
+      if (next >= d.ts1) { stop(); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    function stop() {
+      if (raf) cancelAnimationFrame(raf); raf = null;
+      $('play').textContent = '▶ Play'; $('play').setAttribute('aria-pressed', 'false');
+    }
+    $('play').addEventListener('click', () => {
+      if (raf) return stop();
+      if (t >= days[cur].ts1) setTime(days[cur].ts0);
+      $('play').textContent = '❚❚ Pause'; $('play').setAttribute('aria-pressed', 'true');
+      last = performance.now(); raf = requestAnimationFrame(frame);
+    });
+
+    // ---- lightbox
+    let lbIndex = 0;
+    const lb = $('lightbox');
+    function showLb(i) {
+      lbIndex = (i + photos.length) % photos.length;
+      const p = photos[lbIndex];
+      $('lb-img').src = p.file;
+      $('lb-img').alt = `Photo taken ${dayLabel(p.ts)} at ${hhmm(p.ts)}`;
+      $('lb-cap').innerHTML = `${dayLabel(p.ts)} · ${hhmm(p.ts)} (UTC+8)` +
+        (p.estimated ? ' · <em>location estimated from the route</em>' : '') +
+        ` · ${lbIndex + 1}/${photos.length}`;
+      selectPhoto(p, true);
+    }
+    let lastFocus = null;
+    function openLightbox(i) { stop(); lastFocus = document.activeElement; lb.classList.add('open'); showLb(i); $('lb-close').focus(); }
+    function closeLightbox() { lb.classList.remove('open'); $('lb-img').removeAttribute('src'); if (lastFocus) lastFocus.focus(); }
+    $('lb-close').addEventListener('click', closeLightbox);
+    $('lb-prev').addEventListener('click', () => showLb(lbIndex - 1));
+    $('lb-next').addEventListener('click', () => showLb(lbIndex + 1));
+    lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+    document.addEventListener('keydown', (e) => {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') showLb(lbIndex - 1);
+      else if (e.key === 'ArrowRight') showLb(lbIndex + 1);
+    });
+
+    setDay(0);
+  })();
+  </script>
+</body>
+</html>

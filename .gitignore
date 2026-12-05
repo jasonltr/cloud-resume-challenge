@@ -3,3 +3,12 @@
 # Source CV data (contains home address) — keep out of the public repo
 CV - 2020.xlsx - 2026.csv
 CV - 2026.pdf
+
+# Raw trip inputs (GPS tracks + original photos with EXIF/GPS): publish only the processed files
+*.gpx
+*.fit
+*.heic
+*.HEIC
+travels-src/
+*:Zone.Identifier
+__pycache__/

@@ -118,17 +118,35 @@
       border: 3px solid #fff;
       box-shadow: 0 0 0 4px var(--accent-border), 0 1px 4px rgba(0,0,0,0.5);
     }
+    /* Photo callouts: a thumbnail held off the route by a thin leader line, so
+       the route stays visible. The marker's own box is 0x0 at the photo spot. */
+    .photo-call { overflow: visible; }
+    .photo-call svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+    .photo-call line { stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.7)); }
+    .photo-call .call-thumb {
+      position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+      cursor: pointer; transition: transform 0.15s;
+    }
     /* #map prefix beats Leaflet's ".leaflet-marker-pane img { width: auto }" */
-    #map .photo-pin img {
+    #map .photo-call img {
       width: 34px; height: 34px; object-fit: cover; display: block;
       border-radius: 50%;
       border: 2px solid #fff;
       box-shadow: 0 1px 5px rgba(0,0,0,0.45);
-      transition: transform 0.15s;
     }
-    #map .photo-pin.est img { border-style: dashed; }
-    .photo-pin.active { z-index: 1000 !important; }
-    #map .photo-pin.active img { transform: scale(1.5); border-color: var(--gold); }
+    #map .photo-call.est img { border-style: dashed; }
+    .photo-call .call-count {
+      position: absolute; right: -7px; top: -7px; min-width: 18px; height: 18px; padding: 0 4px;
+      border-radius: 9px; background: var(--accent); color: #fff; border: 1.5px solid #fff;
+      font: 700 0.66rem/15px var(--font-mono); text-align: center;
+    }
+    .photo-call:hover .call-thumb { transform: scale(1.15); }
+    .photo-call.active { z-index: 1000 !important; }
+    .photo-call.active .call-thumb { transform: scale(1.5); }
+    #map .photo-call.active img { border-color: var(--gold); }
+    .photo-call.active line { stroke: var(--gold); }
+    .photo-call:focus-visible { outline: none; }
+    .photo-call:focus-visible .call-thumb { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 50%; }
 
     /* ---------- Timeline ---------- */
     .timeline { padding: 1.1rem var(--pad-x) 0.6rem; }
@@ -210,7 +228,8 @@
     }
     .lightbox.open { display: flex; }
     .lightbox figure { margin: 0; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; align-items: center; }
-    .lightbox img { max-width: 100%; max-height: calc(100vh - 10rem); border-radius: 6px; object-fit: contain; }
+    .lightbox img, .lightbox video { max-width: 100%; max-height: calc(100vh - 10rem); border-radius: 6px; object-fit: contain; }
+    .lightbox [hidden] { display: none; }
     .lightbox figcaption { margin-top: 0.8rem; max-width: 46rem; text-align: center; }
     .lb-text { color: #e6edf6; font-size: 1rem; line-height: 1.5; }
     .lb-meta { margin-top: 0.3rem; font-family: var(--font-mono); font-size: 0.72rem; color: #9fb3cc; }
@@ -327,6 +346,7 @@
     <button class="lb-btn lb-prev" id="lb-prev" type="button" aria-label="Previous photo">‹</button>
     <figure>
       <img id="lb-img" alt="" />
+      <video id="lb-vid" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" hidden></video>
       <figcaption><p class="lb-text" id="lb-text"></p><p class="lb-meta" id="lb-cap"></p></figcaption>
     </figure>
     <button class="lb-btn lb-next" id="lb-next" type="button" aria-label="Next photo">›</button>
@@ -419,28 +439,129 @@
       keyboard: false, interactive: false, zIndexOffset: 500,
     }).addTo(map);
 
-    const pins = photos.map(p => {
-      const m = L.marker([p.lat, p.lon], {
-        icon: L.divIcon({
-          className: 'photo-pin' + (p.estimated ? ' est' : ''),
-          html: `<img src="${p.thumb}" alt="">`, iconSize: [34, 34], iconAnchor: [17, 17],
-        }),
-        title: `Photo ${hhmm(p.ts)}${p.estimated ? ' (estimated location)' : ''}`,
-      }).addTo(map);
-      // wide: the viewer beside the map shows it; narrow: the viewer is off screen, so go full screen
-      m.on('click', () => { selectPhoto(p, true); if (!isWide()) openLightbox(p.i); });
-      return m;
-    });
+    // ---- photos on the map: a small dot on the route where each was taken, and
+    // a thumbnail callout held off to the side of the route. Photos whose dots
+    // are close together at the current zoom share one callout with a count;
+    // clicking it zooms in until they separate. Laid out again on every zoom.
+    const CALL = { group: 40, thumb: 34, gap: 6, clear: 24, lens: [52, 80, 112], angs: [0, 30, -30, 60, -60, 90, -90] };
+    const dots = photos.map(p => L.circleMarker([p.lat, p.lon], {
+      radius: 3.5, weight: 1.5, color: '#fff', fillColor: '#1d2733', fillOpacity: 1, interactive: false,
+    }).addTo(map));
+    const callLayer = L.layerGroup().addTo(map);
+    let calls = [];
+
+    function routePixels(z) {
+      // each day's route in pixels at zoom z, thinned to points >= 6 px apart
+      return days.map(d => {
+        const out = [];
+        for (const ll of d.latlngs) {
+          const q = map.project(ll, z), l = out[out.length - 1];
+          if (!l || Math.hypot(q.x - l.x, q.y - l.y) >= 6) out.push(q);
+        }
+        return out;
+      });
+    }
+
+    function layoutCalls() {
+      const z = map.getZoom(), route = routePixels(z), all = route.flat();
+      // 1. group photos whose spots are within CALL.group px of a group's centre
+      const groups = [];
+      photos.forEach(p => {
+        const q = map.project([p.lat, p.lon], z);
+        const g = groups.find(g => Math.hypot(g.c.x - q.x, g.c.y - q.y) < CALL.group);
+        if (g) { g.m.push(p); g.pts.push(q); g.c = L.point(g.pts.reduce((a, b) => a + b.x, 0) / g.pts.length, g.pts.reduce((a, b) => a + b.y, 0) / g.pts.length); }
+        else groups.push({ m: [p], pts: [q], c: q });
+      });
+      // 2. place each group's thumbnail beside the route, clear of the route and of other thumbnails
+      const placed = [];
+      const clearance = (x, y) => {
+        let r = Infinity, t = Infinity;
+        for (const q of all) r = Math.min(r, Math.hypot(q.x - x, q.y - y));
+        for (const q of placed) t = Math.min(t, Math.hypot(q.x - x, q.y - y));
+        return { r, t };
+      };
+      for (const g of groups) {
+        // route direction near the group: from the nearest route point's neighbours
+        let best = null;
+        route.forEach(pts => pts.forEach((q, k) => {
+          const d = Math.hypot(q.x - g.c.x, q.y - g.c.y);
+          if (!best || d < best.d) best = { d, pts, k };
+        }));
+        const a = best.pts[Math.max(best.k - 3, 0)], b = best.pts[Math.min(best.k + 3, best.pts.length - 1)];
+        let tx = b.x - a.x, ty = b.y - a.y; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+        // prefer the side of the route with less route on it nearby (the outside of a bend)
+        let side = 0;
+        for (const q of all) {
+          const dx = q.x - g.c.x, dy = q.y - g.c.y;
+          if (dx * dx + dy * dy < 90 * 90) side += Math.sign(-ty * dx + tx * dy);
+        }
+        const sides = side > 0 ? [-1, 1] : [1, -1];
+        let pick = null, fallback = null;
+        search: for (const len of CALL.lens) for (const ang of CALL.angs) for (const s of sides) {
+          const r0 = Math.atan2(tx * s, -ty * s) + ang * Math.PI / 180;
+          const x = g.c.x + Math.cos(r0) * len, y = g.c.y + Math.sin(r0) * len;
+          const c = clearance(x, y);
+          const score = Math.min(c.r - CALL.clear, c.t - CALL.thumb - CALL.gap);
+          if (score >= 0) { pick = { x, y }; break search; }
+          if (!fallback || score > fallback.score) fallback = { x, y, score };
+        }
+        g.at = pick || fallback;
+        placed.push(g.at);
+      }
+      // 3. draw
+      callLayer.clearLayers();
+      calls = groups.map(g => {
+        const dx = Math.round(g.at.x - g.c.x), dy = Math.round(g.at.y - g.c.y), n = g.m.length, p0 = g.m[0];
+        const est = g.m.every(p => p.estimated);
+        const label = n > 1
+          ? `${n} photos, ${hhmm(p0.ts)}–${hhmm(g.m[n - 1].ts)}: zoom in`
+          : `Photo ${hhmm(p0.ts)}${p0.estimated ? ' (estimated location)' : ''}`;
+        const marker = L.marker(map.unproject(g.c, z), {
+          icon: L.divIcon({
+            className: 'photo-call' + (est ? ' est' : ''), iconSize: [0, 0], iconAnchor: [0, 0],
+            html: `<svg aria-hidden="true"><line x1="0" y1="0" x2="${dx}" y2="${dy}"/></svg>` +
+                  `<span class="call-thumb" style="left:${dx}px;top:${dy}px"><img src="${p0.thumb}" alt="">` +
+                  (n > 1 ? `<b class="call-count">${n}</b>` : '') + `</span>`,
+          }),
+          title: label, alt: label, riseOnHover: true,
+        }).addTo(callLayer);
+        marker.on('click', () => {
+          const bounds = L.latLngBounds(g.m.map(p => [p.lat, p.lon]));
+          if (n > 1 && map.getBoundsZoom(bounds.pad(0.5)) > z) { stop(); map.fitBounds(bounds.pad(0.5), { maxZoom: CONFIG.tiles.maxZoom }); return; }
+          // single photo, or a group that can't zoom apart any further: show its first photo
+          const p = g.m.includes(activePhoto) && n > 1 ? g.m[(g.m.indexOf(activePhoto) + 1) % n] : p0;
+          // wide: the viewer beside the map shows it; narrow: the viewer is off screen, so go full screen
+          selectPhoto(p, true); if (!isWide()) openLightbox(p.i);
+        });
+        return { m: g.m, marker };
+      });
+      markActive();
+    }
+
+    function markActive() {
+      const p = activePhoto;
+      dots.forEach((d, i) => d.setStyle(p && i === p.i
+        ? { radius: 5, fillColor: cssVar('--gold') || '#e8a840' }
+        : { radius: 3.5, fillColor: '#1d2733' }));
+      if (p) dots[p.i].bringToFront();
+      for (const c of calls) {
+        const el = c.marker.getElement(); if (!el) continue;
+        const on = !!p && c.m.includes(p);
+        el.classList.toggle('active', on);
+        el.querySelector('img').src = (on ? p : c.m[0]).thumb;  // a group shows the selected photo
+      }
+    }
+    map.on('zoomend', layoutCalls);
 
     // ---- state
     let cur = 0, t = days[0].t0, activePhoto = null;
 
     function styleLines() {
-      const accent = cssVar('--accent'), muted = cssVar('--muted');
-      lines.forEach((l, i) => l.setStyle(i === cur
-        ? { color: accent, opacity: 0.95, weight: 4, dashArray: null }
-        : { color: muted, opacity: 0.7, weight: 3, dashArray: '4 6' }));
+      const accent = cssVar('--accent');
+      // both days look the same; the timeline's day buttons show which one is selected
+      lines.forEach(l => l.setStyle({ color: accent, opacity: 0.95, weight: 4, dashArray: null }));
       lines[cur].bringToFront();
+      dots.forEach(d => d.bringToFront());
     }
     window.addEventListener('themechange', styleLines);
 
@@ -533,7 +654,7 @@
       if (p === activePhoto) return;
       activePhoto = p;
       if (p) showViewer(p);
-      pins.forEach((m, i) => { const el = m.getElement(); if (el) el.classList.toggle('active', !!p && i === p.i); });
+      markActive();
       document.querySelectorAll('.thumb').forEach(b => {
         const on = !!p && +b.dataset.i === p.i;
         b.classList.toggle('active', on);
@@ -612,6 +733,7 @@
       lbIndex = (i + photos.length) % photos.length;
       const p = photos[lbIndex];
       $('lb-img').src = p.file;
+      playLive(p);
       $('lb-img').alt = p.caption || `Photo taken ${dayLabel(p.ts)} at ${hhmm(p.ts)}`;
       $('lb-text').textContent = p.caption;
       const m = photoMeta(p);
@@ -620,9 +742,25 @@
         ` · ${lbIndex + 1}/${photos.length}`;
       selectPhoto(p, true);
     }
+    // Live Photo clip: the still shows until the clip can play, then the clip
+    // takes its place, muted and looping, with no controls. Skipped for
+    // visitors whose system asks for reduced motion.
+    const lbVid = $('lb-vid'), lbImg = $('lb-img');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    function stopLive() {
+      lbVid.hidden = true; lbImg.hidden = false;
+      lbVid.pause(); lbVid.removeAttribute('src'); lbVid.load();
+    }
+    function playLive(p) {
+      stopLive();
+      if (!p.live || calm.matches) return;
+      lbVid.src = p.live;
+      lbVid.play().catch(() => {});  // still stays up if autoplay is refused
+    }
+    lbVid.addEventListener('playing', () => { lbImg.hidden = true; lbVid.hidden = false; });
     let lastFocus = null;
     function openLightbox(i) { stop(); lastFocus = document.activeElement; lb.classList.add('open'); showLb(i); $('lb-close').focus(); }
-    function closeLightbox() { lb.classList.remove('open'); $('lb-img').removeAttribute('src'); if (lastFocus) lastFocus.focus(); }
+    function closeLightbox() { lb.classList.remove('open'); stopLive(); $('lb-img').removeAttribute('src'); if (lastFocus) lastFocus.focus(); }
     $('lb-close').addEventListener('click', closeLightbox);
     $('lb-prev').addEventListener('click', () => showLb(lbIndex - 1));
     $('lb-next').addEventListener('click', () => showLb(lbIndex + 1));
@@ -634,6 +772,7 @@
       else if (e.key === 'ArrowRight') showLb(lbIndex + 1);
     });
 
+    layoutCalls();
     setDay(0);
   })();
   </script>

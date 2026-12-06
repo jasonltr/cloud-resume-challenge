@@ -29,11 +29,74 @@
     }
     .trip-stats b { color: var(--text-bright); font-weight: 600; }
 
+    /* ---------- Stage: map + photo viewer ----------
+       Wide screens: side by side, page widened to use the screen.
+       Narrow screens: stacked, the viewer moves below the photo strip. */
+    @media (min-width: 1100px) {
+      :root { --max-width: 1480px; }
+      .stage {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        height: min(76vh, 820px);
+        border-bottom: 1px solid var(--border);
+      }
+      .stage #map { height: 100%; border-bottom: none; border-right: 1px solid var(--border); }
+      .viewer { padding: 1.2rem 1.4rem 1rem; }
+    }
+    @media (max-width: 1099px) {
+      .trip { display: flex; flex-direction: column; }
+      .stage { display: contents; }
+      #map { order: 1; }
+      .timeline { order: 2; }
+      .strip-wrap { order: 3; }
+      .viewer { order: 4; padding: 1.1rem var(--pad-x) 1.2rem; border-bottom: 1px solid var(--border); }
+      .viewer-photo img { max-height: min(75vh, 680px); }
+      .viewer-text { flex-direction: column; gap: 0.6rem; }
+      .v-nav { align-self: flex-end; }
+      .trip-notes { order: 5; }
+    }
+
     #map {
       height: min(62vh, 560px);
       border-bottom: 1px solid var(--border);
       background: var(--surface-alt);
     }
+
+    .viewer { display: flex; flex-direction: column; gap: 0.8rem; min-height: 0; background: var(--surface); }
+    .viewer-photo {
+      position: relative; flex: 1 1 auto; min-height: 0;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0; border: none; border-radius: 8px; cursor: zoom-in;
+      background: var(--surface-alt); overflow: hidden;
+    }
+    .viewer-photo img {
+      max-width: 100%; max-height: 100%; object-fit: contain; display: block;
+      transition: opacity 0.2s;
+    }
+    .viewer-photo img.loading { opacity: 0.35; }
+    .viewer-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .v-expand {
+      position: absolute; right: 0.6rem; bottom: 0.6rem;
+      font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 0.25rem 0.55rem; border-radius: 999px;
+      background: rgba(4, 10, 18, 0.65); color: #cdd9ea;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .viewer-photo:hover .v-expand, .viewer-photo:focus-visible .v-expand { opacity: 1; }
+    .viewer-text { display: flex; gap: 1rem; align-items: flex-start; }
+    .viewer-text > div { flex: 1; min-width: 0; }
+    .v-meta { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted-lt); }
+    .v-meta b { color: var(--gold); font-weight: 600; }
+    .v-meta em { color: var(--muted); font-style: normal; }
+    .v-cap { margin-top: 0.3rem; color: var(--text-bright); font-size: 0.98rem; line-height: 1.5; }
+    .v-nav { display: flex; align-items: center; gap: 0.3rem; font-family: var(--font-mono); font-size: 0.66rem; color: var(--muted); white-space: nowrap; }
+    .v-nav button {
+      font: inherit; font-size: 1rem; line-height: 1; width: 2rem; height: 2rem;
+      border: 1px solid var(--border-lt); border-radius: 50%;
+      background: none; color: var(--muted-lt); cursor: pointer;
+    }
+    .v-nav button:hover { color: var(--text-bright); border-color: var(--accent-border); }
+    .v-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* OSM has no dark style: darken the tiles in dark mode (pins and route are unaffected) */
     :root:not([data-theme="light"]) #map .leaflet-tile-pane {
       filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6);
@@ -147,9 +210,11 @@
     }
     .lightbox.open { display: flex; }
     .lightbox figure { margin: 0; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; align-items: center; }
-    .lightbox img { max-width: 100%; max-height: calc(100vh - 7rem); border-radius: 6px; object-fit: contain; }
-    .lightbox figcaption { margin-top: 0.7rem; font-family: var(--font-mono); font-size: 0.75rem; color: #9fb3cc; }
-    .lightbox figcaption em { color: #e8a840; font-style: normal; }
+    .lightbox img { max-width: 100%; max-height: calc(100vh - 10rem); border-radius: 6px; object-fit: contain; }
+    .lightbox figcaption { margin-top: 0.8rem; max-width: 46rem; text-align: center; }
+    .lb-text { color: #e6edf6; font-size: 1rem; line-height: 1.5; }
+    .lb-meta { margin-top: 0.3rem; font-family: var(--font-mono); font-size: 0.72rem; color: #9fb3cc; }
+    .lb-meta em { color: #e8a840; font-style: normal; }
     .lb-btn {
       position: absolute; background: none; border: none; color: #cdd9ea; cursor: pointer;
       font-size: 1.8rem; line-height: 1; padding: 0.6rem;
@@ -160,8 +225,14 @@
     .lb-prev { left: 0.4rem; top: 50%; transform: translateY(-50%); }
     .lb-next { right: 0.4rem; top: 50%; transform: translateY(-50%); }
 
-    .trip-notes { padding: 1.2rem var(--pad-x) 1.4rem; font-size: 0.85rem; color: var(--muted-lt); }
-    .trip-notes p + p { margin-top: 0.4rem; }
+    .trip-notes { padding: 0.9rem var(--pad-x) 1.1rem; font-size: 0.8rem; color: var(--muted); }
+    .trip-notes summary {
+      cursor: pointer; width: fit-content;
+      font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted-lt);
+    }
+    .trip-notes summary:hover { color: var(--text-bright); }
+    .trip-notes p { margin-top: 0.5rem; }
 
     @media (max-width: 720px) {
       #map { height: 55vh; }
@@ -194,8 +265,27 @@
       </div>
     </header>
 
-    <main>
-      <div id="map" role="region" aria-label="Map of the route"></div>
+    <main class="trip">
+      <div class="stage">
+        <div id="map" role="region" aria-label="Map of the route"></div>
+        <aside class="viewer" id="viewer" aria-label="Current photo" aria-live="polite" hidden>
+          <button class="viewer-photo" id="v-open" type="button" aria-label="Open photo full screen">
+            <img id="v-img" alt="" />
+            <span class="v-expand" aria-hidden="true">⤢ full screen</span>
+          </button>
+          <div class="viewer-text">
+            <div>
+              <p class="v-meta" id="v-meta"></p>
+              <p class="v-cap" id="v-cap"></p>
+            </div>
+            <div class="v-nav">
+              <button type="button" id="v-prev" aria-label="Previous photo">‹</button>
+              <span id="v-count"></span>
+              <button type="button" id="v-next" aria-label="Next photo">›</button>
+            </div>
+          </div>
+        </aside>
+      </div>
 
       <section class="timeline" aria-label="Timeline">
         <div class="tl-top">
@@ -219,10 +309,11 @@
         <div class="strip" id="strip"></div>
       </section>
 
-      <div class="trip-notes">
+      <details class="trip-notes">
+        <summary>About the map</summary>
         <p>Times are local (UTC+8). Pins with a dashed border are placed on the route approximately rather than at the photo's own location.</p>
         <p>The route is trimmed by about 500 m around the overnight stay. Sunrise photos were taken after the watch was stopped, so the marker waits at the summit.</p>
-      </div>
+      </details>
     </main>
 
     <footer id="site-footer">
@@ -236,7 +327,7 @@
     <button class="lb-btn lb-prev" id="lb-prev" type="button" aria-label="Previous photo">‹</button>
     <figure>
       <img id="lb-img" alt="" />
-      <figcaption id="lb-cap"></figcaption>
+      <figcaption><p class="lb-text" id="lb-text"></p><p class="lb-meta" id="lb-cap"></p></figcaption>
     </figure>
     <button class="lb-btn lb-next" id="lb-next" type="button" aria-label="Next photo">›</button>
   </div>
@@ -254,7 +345,7 @@
       maxZoom: 19,
     },
     playSeconds: 40,        // real seconds for "Play" to cover one day
-    highlightWindow: 600,   // a photo within ±10 min of the cursor is "the photo at this time"
+    wide: '(min-width: 1100px)', // side-by-side layout (keep in step with the CSS breakpoint)
   };
 
   // Theme switch (same behaviour as the CV page) + notify the map
@@ -280,9 +371,10 @@
     const $ = (id) => document.getElementById(id);
     const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-    const [route, photos] = await Promise.all([
+    const [route, photos, captions] = await Promise.all([
       fetch('data/route.geojson').then(r => r.json()),
       fetch('data/photos.json').then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch('data/captions.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
     ]);
     const TZ = (route.tz_offset_hours ?? 8) * 3600;
 
@@ -305,7 +397,9 @@
         distance: p.distance_m, gain: p.gain_m,
       };
     });
-    photos.forEach((p, i) => { p.i = i; });
+    photos.forEach((p, i) => { p.i = i; p.caption = captions[p.file.split('/').pop()] || ''; });
+    const esc = (s) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const isWide = () => window.matchMedia(CONFIG.wide).matches;
 
     $('trip-stats').innerHTML = days.map(d =>
       `<span>Day ${d.n} · ${dayLabel(d.t0)}</span><span><b>${(d.distance / 1000).toFixed(1)} km</b> · +${d.gain.toLocaleString()} m</span>`
@@ -333,7 +427,8 @@
         }),
         title: `Photo ${hhmm(p.ts)}${p.estimated ? ' (estimated location)' : ''}`,
       }).addTo(map);
-      m.on('click', () => { selectPhoto(p, true); openLightbox(p.i); });
+      // wide: the viewer beside the map shows it; narrow: the viewer is off screen, so go full screen
+      m.on('click', () => { selectPhoto(p, true); if (!isWide()) openLightbox(p.i); });
       return m;
     });
 
@@ -387,7 +482,7 @@
       strip.outerHTML = '<p class="strip-empty">photos coming soon</p>';
     } else {
       strip.innerHTML = photos.map(p =>
-        `<button class="thumb" type="button" data-i="${p.i}" aria-label="Photo at ${hhmm(p.ts)}, ${dayLabel(p.ts)}${p.estimated ? ', estimated location' : ''}">` +
+        `<button class="thumb" type="button" data-i="${p.i}" aria-label="${esc(p.caption ? p.caption + ' ' : '')}${dayLabel(p.ts)}, ${hhmm(p.ts)}${p.estimated ? ', estimated location' : ''}">` +
         `<img src="${p.thumb}" alt="" loading="lazy"><span>${dayLabel(p.ts)} · ${hhmm(p.ts)}${p.estimated ? ' ≈' : ''}</span></button>`
       ).join('');
       strip.addEventListener('click', (e) => {
@@ -395,6 +490,32 @@
         const p = photos[+b.dataset.i];
         if (activePhoto === p) openLightbox(p.i); else selectPhoto(p, true);
       });
+    }
+
+    // ---- viewer (beside the map on wide screens, below the strip on narrow ones)
+    const vImg = $('v-img');
+    function photoMeta(p) {
+      const di = dayOf(p.ts), s = di >= 0 ? sampleAt(days[di], p.ts) : null;
+      return { when: `${dayLabel(p.ts)} · ${hhmm(p.ts)}`,
+               where: s ? `${(s.dist / 1000).toFixed(1)} km · ${Math.round(s.ele).toLocaleString()} m` : '' };
+    }
+    function showViewer(p) {
+      const m = photoMeta(p);
+      vImg.classList.add('loading');
+      vImg.onload = () => vImg.classList.remove('loading');
+      vImg.src = p.file;
+      vImg.alt = p.caption || `Photo taken ${m.when}`;
+      $('v-meta').innerHTML = `<b>${m.when}</b>${m.where ? ' · ' + m.where : ''}` +
+        (p.estimated ? ' · <em>≈ location estimated</em>' : '');
+      $('v-cap').textContent = p.caption;
+      $('v-count').textContent = `${p.i + 1} / ${photos.length}`;
+    }
+    if (photos.length) {
+      $('viewer').hidden = false;
+      $('v-open').addEventListener('click', () => { if (activePhoto) openLightbox(activePhoto.i); });
+      const step = (k) => { stop(); const i = activePhoto ? activePhoto.i : 0; selectPhoto(photos[(i + k + photos.length) % photos.length], true); };
+      $('v-prev').addEventListener('click', () => step(-1));
+      $('v-next').addEventListener('click', () => step(1));
     }
 
     function dayOf(ts) { return days.findIndex(d => ts >= d.ts0 && ts <= d.ts1); }
@@ -411,6 +532,7 @@
     function highlight(p, scroll) {
       if (p === activePhoto) return;
       activePhoto = p;
+      if (p) showViewer(p);
       pins.forEach((m, i) => { const el = m.getElement(); if (el) el.classList.toggle('active', !!p && i === p.i); });
       document.querySelectorAll('.thumb').forEach(b => {
         const on = !!p && +b.dataset.i === p.i;
@@ -431,9 +553,13 @@
       const off = t > d.t1 ? ' · after the track' : t < d.t0 ? ' · before the track' : '';
       $('readout').innerHTML = `<b>${hhmm(t)}</b> · ${(s.dist / 1000).toFixed(1)} km · ${Math.round(s.ele).toLocaleString()} m${off}`;
       if (autoHighlight) {
-        let best = null, bestDt = CONFIG.highlightWindow;
-        for (const p of photos) { const dt = Math.abs(p.ts - t); if (dt <= bestDt) { best = p; bestDt = dt; } }
-        highlight(best, true);
+        // the viewer always shows the photo nearest in time on the current day
+        let best = null, bestDt = Infinity;
+        for (const p of photos) {
+          if (dayOf(p.ts) !== cur) continue;
+          const dt = Math.abs(p.ts - t); if (dt < bestDt) { best = p; bestDt = dt; }
+        }
+        if (best) highlight(best, true);
       }
     }
 
@@ -486,8 +612,10 @@
       lbIndex = (i + photos.length) % photos.length;
       const p = photos[lbIndex];
       $('lb-img').src = p.file;
-      $('lb-img').alt = `Photo taken ${dayLabel(p.ts)} at ${hhmm(p.ts)}`;
-      $('lb-cap').innerHTML = `${dayLabel(p.ts)} · ${hhmm(p.ts)} (UTC+8)` +
+      $('lb-img').alt = p.caption || `Photo taken ${dayLabel(p.ts)} at ${hhmm(p.ts)}`;
+      $('lb-text').textContent = p.caption;
+      const m = photoMeta(p);
+      $('lb-cap').innerHTML = `${m.when} (UTC+8)${m.where ? ' · ' + m.where : ''}` +
         (p.estimated ? ' · <em>location estimated from the route</em>' : '') +
         ` · ${lbIndex + 1}/${photos.length}`;
       selectPhoto(p, true);

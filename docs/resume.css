@@ -674,30 +674,6 @@ body {
 
 #site-footer a:hover { color: var(--muted-lt); }
 
-.visit-count {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.visit-label {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.65rem;
-}
-
-.visit-label::before {
-  content: '// ';
-  color: var(--accent);
-  opacity: 0.4;
-}
-
-#counter {
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 0.82rem;
-}
-
 /* =====================================================================
    RESPONSIVE
    ===================================================================== */

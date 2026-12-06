@@ -60,12 +60,13 @@ Enabled https only on Cloudflare and no www. required when entering my URL
 So just entering jasonltr.com should work  
 
   
-## Web Counter using javascript ##  
-I followed a tutorial online [link](https://contactmentor.com/build-website-visitor-counter-javascript/)  
-Created CosmosDB, Azure Function,
-
-
-Have to enable CORS settings on Azure portal API (sorry for general instruction but just google it)  
+## Web Counter: Cloudflare Worker + D1 ##  
+The original counter (Azure Function + Cosmos DB) went down, so it was rebuilt on Cloudflare, which already hosts the DNS.  
+- `worker/` is a Cloudflare Worker on the route `www.jasonltr.com/api/*`, so the page calls its own domain and no CORS setup is needed.  
+- The count lives in a D1 (SQLite) database: `GET /api/count` reads it and `POST /api/count` adds one.  
+- `docs/counter.js` counts each browser once per day (using localStorage) and hides the counter if the API is unreachable.  
+- `.github/workflows/deploy-worker.yml` applies database migrations and deploys the Worker on every push to `worker/`.  
+- Everything runs on Cloudflare's free plan.  
   
 ## Testing and CI/CD workflow using github actions ##  
 Wrote python script under test to test the urls to ensure a 200 response is returned AKA instead of manually checking all the urls by clicking on them manually the pythong script does it for me  

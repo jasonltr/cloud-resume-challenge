@@ -1,0 +1,13 @@
+{
+  "name": "jasonltr-visitor-counter",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "migrate:local": "wrangler d1 migrations apply visitor-counter --local",
+    "migrate:remote": "wrangler d1 migrations apply visitor-counter --remote",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

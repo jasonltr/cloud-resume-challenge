@@ -1,0 +1,17 @@
+name = "jasonltr-visitor-counter"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Same origin as the site: no CORS needed. The zone's www record must stay proxied (orange cloud).
+routes = [
+  { pattern = "www.jasonltr.com/api/*", zone_name = "jasonltr.com" },
+]
+
+# No workers.dev URL: the API is only reachable on the site's own domain.
+workers_dev = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "visitor-counter"
+database_id = "c4dce7be-031a-449a-bb0a-5ad3f5214afa"
+migrations_dir = "migrations"

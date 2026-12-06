@@ -52,6 +52,19 @@
   "h": 1600
  },
  {
+  "file": "img/full/IMG_1842.jpg",
+  "thumb": "img/thumb/IMG_1842.jpg",
+  "time_utc": "2026-11-30T04:51:14Z",
+  "time_local": "2026-11-30T12:51:14+08:00",
+  "ts": 1796014274,
+  "lat": 29.57444,
+  "lon": 103.39266,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
   "file": "img/full/IMG_1843.jpg",
   "thumb": "img/thumb/IMG_1843.jpg",
   "time_utc": "2026-11-30T04:51:57Z",
@@ -59,6 +72,19 @@
   "ts": 1796014317,
   "lat": 29.57426,
   "lon": 103.39234,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1846.jpg",
+  "thumb": "img/thumb/IMG_1846.jpg",
+  "time_utc": "2026-11-30T05:00:11Z",
+  "time_local": "2026-11-30T13:00:11+08:00",
+  "ts": 1796014811,
+  "lat": 29.57453,
+  "lon": 103.39215,
   "estimated": false,
   "day": 1,
   "w": 1200,
@@ -91,6 +117,19 @@
   "h": 1600
  },
  {
+  "file": "img/full/IMG_1850.jpg",
+  "thumb": "img/thumb/IMG_1850.jpg",
+  "time_utc": "2026-11-30T05:35:42Z",
+  "time_local": "2026-11-30T13:35:42+08:00",
+  "ts": 1796016942,
+  "lat": 29.58134,
+  "lon": 103.38338,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
   "file": "img/full/IMG_1852.jpg",
   "thumb": "img/thumb/IMG_1852.jpg",
   "time_utc": "2026-11-30T05:36:47Z",
@@ -98,6 +137,19 @@
   "ts": 1796017007,
   "lat": 29.58114,
   "lon": 103.38292,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1853.jpg",
+  "thumb": "img/thumb/IMG_1853.jpg",
+  "time_utc": "2026-11-30T05:37:32Z",
+  "time_local": "2026-11-30T13:37:32+08:00",
+  "ts": 1796017052,
+  "lat": 29.58129,
+  "lon": 103.38255,
   "estimated": false,
   "day": 1,
   "w": 1200,
@@ -117,6 +169,19 @@
   "h": 1600
  },
  {
+  "file": "img/full/IMG_1855.jpg",
+  "thumb": "img/thumb/IMG_1855.jpg",
+  "time_utc": "2026-11-30T05:46:02Z",
+  "time_local": "2026-11-30T13:46:02+08:00",
+  "ts": 1796017562,
+  "lat": 29.58273,
+  "lon": 103.38109,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
   "file": "img/full/IMG_1856.jpg",
   "thumb": "img/thumb/IMG_1856.jpg",
   "time_utc": "2026-11-30T05:48:49Z",
@@ -124,6 +189,19 @@
   "ts": 1796017729,
   "lat": 29.58284,
   "lon": 103.37955,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1857.jpg",
+  "thumb": "img/thumb/IMG_1857.jpg",
+  "time_utc": "2026-11-30T05:48:58Z",
+  "time_local": "2026-11-30T13:48:58+08:00",
+  "ts": 1796017738,
+  "lat": 29.58283,
+  "lon": 103.37956,
   "estimated": false,
   "day": 1,
   "w": 1200,
@@ -156,6 +234,32 @@
   "h": 1600
  },
  {
+  "file": "img/full/IMG_1862.jpg",
+  "thumb": "img/thumb/IMG_1862.jpg",
+  "time_utc": "2026-11-30T07:08:16Z",
+  "time_local": "2026-11-30T15:08:16+08:00",
+  "ts": 1796022496,
+  "lat": 29.5739,
+  "lon": 103.3624,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1863.jpg",
+  "thumb": "img/thumb/IMG_1863.jpg",
+  "time_utc": "2026-11-30T07:25:31Z",
+  "time_local": "2026-11-30T15:25:31+08:00",
+  "ts": 1796023531,
+  "lat": 29.56874,
+  "lon": 103.35976,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
   "file": "img/full/IMG_1864.jpg",
   "thumb": "img/thumb/IMG_1864.jpg",
   "time_utc": "2026-11-30T07:25:37Z",
@@ -169,11 +273,37 @@
   "h": 1600
  },
  {
+  "file": "img/full/IMG_1865.jpg",
+  "thumb": "img/thumb/IMG_1865.jpg",
+  "time_utc": "2026-11-30T07:27:02Z",
+  "time_local": "2026-11-30T15:27:02+08:00",
+  "ts": 1796023622,
+  "lat": 29.56836,
+  "lon": 103.35968,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
   "file": "img/full/IMG_1868.jpg",
   "thumb": "img/thumb/IMG_1868.jpg",
   "time_utc": "2026-11-30T07:47:26Z",
   "time_local": "2026-11-30T15:47:26+08:00",
   "ts": 1796024846,
+  "lat": 29.56417,
+  "lon": 103.35651,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1870.jpg",
+  "thumb": "img/thumb/IMG_1870.jpg",
+  "time_utc": "2026-11-30T07:47:34Z",
+  "time_local": "2026-11-30T15:47:34+08:00",
+  "ts": 1796024854,
   "lat": 29.56417,
   "lon": 103.35651,
   "estimated": false,
@@ -208,6 +338,19 @@
   "h": 1600
  },
  {
+  "file": "img/full/IMG_1875.jpg",
+  "thumb": "img/thumb/IMG_1875.jpg",
+  "time_utc": "2026-11-30T08:58:52Z",
+  "time_local": "2026-11-30T16:58:52+08:00",
+  "ts": 1796029132,
+  "lat": 29.55891,
+  "lon": 103.34434,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
   "file": "img/full/IMG_1876.jpg",
   "thumb": "img/thumb/IMG_1876.jpg",
   "time_utc": "2026-11-30T08:59:15Z",
@@ -228,6 +371,19 @@
   "ts": 1796029162,
   "lat": 29.55881,
   "lon": 103.34425,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1878.jpg",
+  "thumb": "img/thumb/IMG_1878.jpg",
+  "time_utc": "2026-11-30T09:07:37Z",
+  "time_local": "2026-11-30T17:07:37+08:00",
+  "ts": 1796029657,
+  "lat": 29.5574,
+  "lon": 103.34367,
   "estimated": false,
   "day": 1,
   "w": 1200,
@@ -273,6 +429,19 @@
   "h": 1600
  },
  {
+  "file": "img/full/IMG_1887.jpg",
+  "thumb": "img/thumb/IMG_1887.jpg",
+  "time_utc": "2026-11-30T10:06:43Z",
+  "time_local": "2026-11-30T18:06:43+08:00",
+  "ts": 1796033203,
+  "lat": 29.54626,
+  "lon": 103.33799,
+  "estimated": false,
+  "day": 1,
+  "w": 1600,
+  "h": 1200
+ },
+ {
   "file": "img/full/IMG_1890.jpg",
   "thumb": "img/thumb/IMG_1890.jpg",
   "time_utc": "2026-11-30T10:08:06Z",
@@ -280,6 +449,19 @@
   "ts": 1796033286,
   "lat": 29.54645,
   "lon": 103.33761,
+  "estimated": false,
+  "day": 1,
+  "w": 1200,
+  "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1891.jpg",
+  "thumb": "img/thumb/IMG_1891.jpg",
+  "time_utc": "2026-11-30T10:09:33Z",
+  "time_local": "2026-11-30T18:09:33+08:00",
+  "ts": 1796033373,
+  "lat": 29.54664,
+  "lon": 103.33716,
   "estimated": false,
   "day": 1,
   "w": 1200,
@@ -312,6 +494,19 @@
   "h": 1600
  },
  {
+  "file": "img/full/IMG_1902.jpg",
+  "thumb": "img/thumb/IMG_1902.jpg",
+  "time_utc": "2026-11-30T20:03:21Z",
+  "time_local": "2026-12-01T04:03:21+08:00",
+  "ts": 1796069001,
+  "lat": 29.53935,
+  "lon": 103.33268,
+  "estimated": true,
+  "day": 2,
+  "w": 1200,
+  "h": 1600
+ },
+ {
   "file": "img/full/IMG_1903.jpg",
   "thumb": "img/thumb/IMG_1903.jpg",
   "time_utc": "2026-11-30T21:15:07Z",
@@ -319,6 +514,32 @@
   "ts": 1796073307,
   "lat": 29.52949,
   "lon": 103.32786,
+  "estimated": false,
+  "day": 2,
+  "w": 1200,
+  "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1907.jpg",
+  "thumb": "img/thumb/IMG_1907.jpg",
+  "time_utc": "2026-11-30T21:38:13Z",
+  "time_local": "2026-12-01T05:38:13+08:00",
+  "ts": 1796074693,
+  "lat": 29.52581,
+  "lon": 103.33401,
+  "estimated": false,
+  "day": 2,
+  "w": 1200,
+  "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1910.jpg",
+  "thumb": "img/thumb/IMG_1910.jpg",
+  "time_utc": "2026-11-30T21:49:07Z",
+  "time_local": "2026-12-01T05:49:07+08:00",
+  "ts": 1796075347,
+  "lat": 29.52284,
+  "lon": 103.33479,
   "estimated": false,
   "day": 2,
   "w": 1200,
@@ -351,11 +572,37 @@
   "h": 1200
  },
  {
+  "file": "img/full/IMG_1918.jpg",
+  "thumb": "img/thumb/IMG_1918.jpg",
+  "time_utc": "2026-11-30T23:14:00Z",
+  "time_local": "2026-12-01T07:14:00+08:00",
+  "ts": 1796080440,
+  "lat": 29.5225,
+  "lon": 103.33723,
+  "estimated": false,
+  "day": 2,
+  "w": 1600,
+  "h": 1200
+ },
+ {
   "file": "img/full/IMG_1925.jpg",
   "thumb": "img/thumb/IMG_1925.jpg",
   "time_utc": "2026-11-30T23:15:08Z",
   "time_local": "2026-12-01T07:15:08+08:00",
   "ts": 1796080508,
+  "lat": 29.52269,
+  "lon": 103.33725,
+  "estimated": false,
+  "day": 2,
+  "w": 1600,
+  "h": 1200
+ },
+ {
+  "file": "img/full/IMG_1926.jpg",
+  "thumb": "img/thumb/IMG_1926.jpg",
+  "time_utc": "2026-11-30T23:15:11Z",
+  "time_local": "2026-12-01T07:15:11+08:00",
+  "ts": 1796080511,
   "lat": 29.52269,
   "lon": 103.33725,
   "estimated": false,
@@ -403,6 +650,19 @@
   "h": 1200
  },
  {
+  "file": "img/full/IMG_1935.jpg",
+  "thumb": "img/thumb/IMG_1935.jpg",
+  "time_utc": "2026-11-30T23:16:55Z",
+  "time_local": "2026-12-01T07:16:55+08:00",
+  "ts": 1796080615,
+  "lat": 29.52276,
+  "lon": 103.33724,
+  "estimated": false,
+  "day": 2,
+  "w": 1600,
+  "h": 552
+ },
+ {
   "file": "img/full/IMG_1949.jpg",
   "thumb": "img/thumb/IMG_1949.jpg",
   "time_utc": "2026-11-30T23:26:06Z",
@@ -410,6 +670,19 @@
   "ts": 1796081166,
   "lat": 29.5227,
   "lon": 103.33724,
+  "estimated": false,
+  "day": 2,
+  "w": 1600,
+  "h": 1200
+ },
+ {
+  "file": "img/full/IMG_1957.jpg",
+  "thumb": "img/thumb/IMG_1957.jpg",
+  "time_utc": "2026-11-30T23:34:06Z",
+  "time_local": "2026-12-01T07:34:06+08:00",
+  "ts": 1796081646,
+  "lat": 29.52268,
+  "lon": 103.33723,
   "estimated": false,
   "day": 2,
   "w": 1600,
@@ -429,6 +702,19 @@
   "h": 1200
  },
  {
+  "file": "img/full/IMG_1968.jpg",
+  "thumb": "img/thumb/IMG_1968.jpg",
+  "time_utc": "2026-11-30T23:44:07Z",
+  "time_local": "2026-12-01T07:44:07+08:00",
+  "ts": 1796082247,
+  "lat": 29.52267,
+  "lon": 103.33724,
+  "estimated": false,
+  "day": 2,
+  "w": 1600,
+  "h": 1200
+ },
+ {
   "file": "img/full/IMG_1969.jpg",
   "thumb": "img/thumb/IMG_1969.jpg",
   "time_utc": "2026-11-30T23:45:40Z",
@@ -440,6 +726,19 @@
   "day": 2,
   "w": 1200,
   "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1973.jpg",
+  "thumb": "img/thumb/IMG_1973.jpg",
+  "time_utc": "2026-11-30T23:46:04Z",
+  "time_local": "2026-12-01T07:46:04+08:00",
+  "ts": 1796082364,
+  "lat": 29.52259,
+  "lon": 103.33711,
+  "estimated": false,
+  "day": 2,
+  "w": 1600,
+  "h": 1200
  },
  {
   "file": "img/full/IMG_1978.jpg",
@@ -460,6 +759,19 @@
   "time_utc": "2026-11-30T23:46:53Z",
   "time_local": "2026-12-01T07:46:53+08:00",
   "ts": 1796082413,
+  "lat": 29.52259,
+  "lon": 103.33728,
+  "estimated": false,
+  "day": 2,
+  "w": 1200,
+  "h": 1600
+ },
+ {
+  "file": "img/full/IMG_1983.jpg",
+  "thumb": "img/thumb/IMG_1983.jpg",
+  "time_utc": "2026-11-30T23:46:55Z",
+  "time_local": "2026-12-01T07:46:55+08:00",
+  "ts": 1796082415,
   "lat": 29.52259,
   "lon": 103.33728,
   "estimated": false,
